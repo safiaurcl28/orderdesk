@@ -1,0 +1,91 @@
+{
+  "name": "OrderDesk intake",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "complaint",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "0b1c7e0a-1a1a-4c1a-9a01-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "5f3c2a10-7b7e-4d2a-9c1a-000000000001"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/tickets",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"customer_message\": \"{{ $json.body.message }}\", \"order_id\": \"{{ $json.body.order_id }}\"}",
+        "options": {}
+      },
+      "id": "0b1c7e0a-1a1a-4c1a-9a01-000000000002",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.needs_human }}",
+              "rightValue": "",
+              "operator": { "type": "boolean", "operation": "true", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0b1c7e0a-1a1a-4c1a-9a01-000000000003",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "We've passed your message to our staff, someone will contact you shortly.",
+        "options": {}
+      },
+      "id": "0b1c7e0a-1a1a-4c1a-9a01-000000000004",
+      "name": "Respond to Webhook (staff)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [660, -100]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Thanks for your message! We're looking into it and will update you soon.",
+        "options": {}
+      },
+      "id": "0b1c7e0a-1a1a-4c1a-9a01-000000000005",
+      "name": "Respond to Webhook (auto)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [660, 100]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "HTTP Request", "type": "main", "index": 0 }]] },
+    "HTTP Request": { "main": [[{ "node": "If", "type": "main", "index": 0 }]] },
+    "If": {
+      "main": [
+        [{ "node": "Respond to Webhook (staff)", "type": "main", "index": 0 }],
+        [{ "node": "Respond to Webhook (auto)", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
